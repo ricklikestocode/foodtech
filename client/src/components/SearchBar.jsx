@@ -128,10 +128,10 @@ const SearchBar = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className={`absolute top-full left-0 right-0 mt-2 rounded-2xl border backdrop-blur-md overflow-hidden z-50 ${
+            className={`absolute top-full left-0 right-0 mt-2 rounded-2xl border overflow-hidden z-[1200] ${
               isDarkMode
-                ? 'bg-gray-700/80 border-gray-600/50'
-                : 'bg-white/80 border-white/60 shadow-lg'
+                ? 'bg-gray-700 border-gray-600/50'
+                : 'bg-white border-white/60 shadow-lg'
             }`}
           >
             {suggestions.map((suggestion, idx) => (

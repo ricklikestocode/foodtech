@@ -6,6 +6,7 @@ import BottomNav from '../components/BottomNav';
 const Cart = () => {
   const navigate = useNavigate();
   const { cartItems, removeFromCart, updateQuantity, calculateTotal, clearCart } = useContext(CartContext);
+  const stickyHeaderStyle = { top: 'var(--app-navbar-height, 72px)' };
 
   const handlePlaceOrder = () => {
     if (cartItems.length > 0) {
@@ -24,22 +25,31 @@ const Cart = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-32 max-w-md mx-auto relative w-full shadow-[0_0_15px_rgba(0,0,0,0.05)]">
-      {/* Header */}
-      <div className="px-6 py-6 border-b border-gray-100 sticky top-0 bg-white z-10 flex items-center gap-4">
-        <button
-          onClick={() => navigate(-1)}
-          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-        >
-          <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <h1 className="text-2xl font-bold text-gray-800">Your Cart</h1>
+    <div className="min-h-screen bg-gray-50 md:pb-8 max-w-md md:max-w-full mx-auto relative w-full flex md:flex-row flex-col">
+
+      {/* Sidebar for Desktop */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:fixed md:left-0 md:top-0 md:h-screen md:bg-white md:border-r md:border-gray-200 md:p-6 md:overflow-y-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">FoodTech</h1>
+        <BottomNav isSidebar={true} />
       </div>
 
-      {/* Cart Items */}
-      {cartItems.length === 0 ? (
+      {/* Main Content Area */}
+      <div className="flex-1 md:ml-64 w-full flex flex-col">
+        {/* Header */}
+        <div style={stickyHeaderStyle} className="px-6 py-6 border-b border-gray-100 sticky bg-white z-[500] isolate flex items-center gap-4">
+          <button
+            onClick={() => navigate(-1)}
+            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Your Cart</h1>
+        </div>
+
+        {/* Cart Content - Responsive Layout */}
+        {cartItems.length === 0 ? (
         <div className="flex flex-col justify-center items-center h-[60vh] px-6 text-center">
           <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6 shadow-inner">
             <span className="text-5xl font-bold text-gray-700">Cart</span>
@@ -56,9 +66,10 @@ const Cart = () => {
           </button>
         </div>
       ) : (
-        <div>
+        <div className="flex-1 md:flex md:flex-row gap-8 md:p-8">
           {/* Items List */}
-          <div className="p-4 space-y-3">
+          <div className="flex-1 p-4 md:p-0 space-y-3">
+            <h2 className="text-lg font-semibold text-gray-700 md:mb-6">Order Items</h2>
             {cartItems.map(item => (
               <div
                 key={item.id}
@@ -106,7 +117,8 @@ const Cart = () => {
           </div>
 
           {/* Summary Card */}
-          <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 shadow-lg">
+          <div className="md:w-80 sticky bottom-0 md:sticky md:top-24 bg-white border-t md:border-l md:border-t-0 border-gray-200 p-6 md:shadow-lg md:rounded-xl shadow-lg md:h-max">
+            <h2 className="text-lg font-semibold text-gray-700 mb-6">Order Summary</h2>
             <div className="space-y-3 mb-4">
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 font-medium">Subtotal</span>
@@ -132,7 +144,7 @@ const Cart = () => {
         </div>
       )}
 
-      <BottomNav />
+      </div>
     </div>
   );
 };

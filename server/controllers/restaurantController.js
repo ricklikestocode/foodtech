@@ -15,6 +15,7 @@ const mapRestaurant = (row, foods) => ({
     price: food.price,
     quantity: food.quantity,
     isLive: Boolean(food.is_live),
+    listingType: food.listing_type || 'restaurant',
     createdAt: food.created_at
   }))
 });
@@ -46,7 +47,7 @@ exports.uploadFoodListing = (req, res) => {
     return res.status(404).json({ message: 'Restaurant not found' });
   }
 
-  const { name, description, price, quantity, isLive } = req.body;
+  const { name, description, price, quantity, isLive, listingType } = req.body;
   if (!name || Number(price) <= 0 || Number(quantity) <= 0) {
     return res.status(400).json({
       message: 'name, price (> 0), and quantity (> 0) are required'
@@ -54,15 +55,16 @@ exports.uploadFoodListing = (req, res) => {
   }
 
   const result = db.prepare(`
-    INSERT INTO food_listings (restaurant_id, name, description, price, quantity, is_live)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO food_listings (restaurant_id, name, description, price, quantity, is_live, listing_type)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(
     restaurantId,
     name.trim(),
     description?.trim() || '',
     Number(price),
     Number(quantity),
-    isLive === false ? 0 : 1
+    isLive === false ? 0 : 1,
+    listingType || 'restaurant'
   );
 
   const inserted = db.prepare('SELECT * FROM food_listings WHERE id = ?').get(result.lastInsertRowid);
@@ -74,6 +76,7 @@ exports.uploadFoodListing = (req, res) => {
     price: inserted.price,
     quantity: inserted.quantity,
     isLive: Boolean(inserted.is_live),
+    listingType: inserted.listing_type || 'restaurant',
     createdAt: inserted.created_at
   });
 };
@@ -87,6 +90,7 @@ exports.getLiveFoodListings = (req, res) => {
       f.price,
       f.quantity,
       f.is_live,
+      f.listing_type,
       f.created_at,
       r.id AS restaurant_id,
       r.name AS restaurant_name,
@@ -106,6 +110,7 @@ exports.getLiveFoodListings = (req, res) => {
     price: row.price,
     quantity: row.quantity,
     isLive: Boolean(row.is_live),
+    listingType: row.listing_type || 'restaurant',
     restaurant: {
       id: row.restaurant_id,
       name: row.restaurant_name,

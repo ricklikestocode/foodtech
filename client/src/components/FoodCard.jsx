@@ -84,8 +84,8 @@ const FoodCard = ({
   };
 
   const containerClassName = viewMode === 'list'
-    ? 'w-full bg-white dark:bg-gray-800 rounded-2xl shadow-md hover:shadow-xl overflow-hidden flex-shrink-0 cursor-pointer transition-all duration-300'
-    : 'w-full bg-white dark:bg-gray-800 rounded-2xl shadow-md hover:shadow-2xl overflow-hidden flex-shrink-0 flex flex-col cursor-pointer transition-all duration-300';
+    ? 'relative z-0 w-full bg-white dark:bg-gray-800 rounded-2xl shadow-md hover:shadow-xl overflow-hidden flex-shrink-0 cursor-pointer transition-all duration-300 md:flex'
+    : 'relative z-0 w-full bg-white dark:bg-gray-800 rounded-2xl shadow-md hover:shadow-2xl overflow-hidden flex-shrink-0 flex flex-col cursor-pointer transition-all duration-300';
 
   const hasDiscount = discountPercent > 0;
   const isHotDeal = urgencyData.level === 'hot';
@@ -102,7 +102,7 @@ const FoodCard = ({
       className={containerClassName}
     >
       {/* Image Container */}
-      <div className={`relative w-full ${viewMode === 'list' ? 'h-32' : 'h-40'} overflow-hidden bg-gray-200`}>
+      <div className={`relative ${viewMode === 'list' ? 'w-full md:w-64 flex-shrink-0 h-44 md:h-auto md:aspect-[4/3]' : 'w-full h-40'} overflow-hidden bg-gray-200`}>
         {/* Image with lazy loading */}
         <motion.img
           src={restaurant.image}
@@ -193,6 +193,7 @@ const FoodCard = ({
         </motion.button>
 
         {/* Bottom Context: Rating, Distance & Countdown */}
+        {viewMode === 'grid' && (
         <div className="absolute bottom-3 px-3 w-full space-y-2 z-10">
           <div className="flex justify-between items-center gap-2">
             <motion.div
@@ -232,6 +233,7 @@ const FoodCard = ({
             />
           </motion.div>
         </div>
+        )}
       </div>
 
       {/* Content Section */}

@@ -8,6 +8,8 @@ const Orders = () => {
   const { isDarkMode } = useTheme();
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState('all');
+  const stickyHeaderStyle = { top: 'var(--app-navbar-height, 72px)' };
+  const stickyTabsStyle = { top: 'calc(var(--app-navbar-height, 72px) + 4rem)' };
 
   useEffect(() => {
     // Load orders from localStorage
@@ -48,39 +50,48 @@ const Orders = () => {
     : orders.filter(order => order.status === filter);
 
   return (
-    <div className={`min-h-screen pb-24 max-w-md mx-auto relative w-full bg-white`}>
-      {/* Header */}
-      <div className={`bg-gradient-to-r from-green-50 to-green-100 px-6 py-6 border-b border-green-200 sticky top-0 z-10 flex items-center gap-4`}>
-        <button
-          onClick={() => navigate(-1)}
-          className={`p-2 hover:bg-green-200 rounded-lg transition-colors`}
-        >
-          <svg className={`w-6 h-6 text-green-700`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <h1 className={`text-2xl font-bold text-green-800`}>Order History</h1>
+    <div className={`min-h-screen md:pb-8 max-w-md md:max-w-full mx-auto relative w-full bg-white flex md:flex-row flex-col`}>
+
+      {/* Sidebar for Desktop */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:fixed md:left-0 md:top-0 md:h-screen md:bg-white md:border-r md:border-gray-200 md:p-6 md:overflow-y-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">FoodTech</h1>
+        <BottomNav isSidebar={true} />
       </div>
 
-      {/* Filter Tabs */}
-      <div className={`px-4 py-4 flex gap-2 overflow-x-auto bg-white sticky top-16 z-9 border-b border-green-100`}>
-        {['all', 'pending', 'delivered', 'cancelled'].map(status => (
+      {/* Main Content Area */}
+      <div className="flex-1 md:ml-64 w-full flex flex-col">
+        {/* Header */}
+        <div style={stickyHeaderStyle} className={`bg-gradient-to-r from-green-50 to-green-100 px-6 md:px-8 py-6 border-b border-green-200 sticky z-[500] isolate flex items-center gap-4`}>
           <button
-            key={status}
-            onClick={() => setFilter(status)}
-            className={`px-4 py-2 rounded-full font-medium whitespace-nowrap transition-all ${
-              filter === status
-                ? 'bg-green-600 text-white shadow-md'
-                : 'bg-green-50 text-green-700 border border-green-200'
-            }`}
+            onClick={() => navigate(-1)}
+            className={`p-2 hover:bg-green-200 rounded-lg transition-colors`}
           >
-            {status.charAt(0).toUpperCase() + status.slice(1)}
+            <svg className={`w-6 h-6 text-green-700`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+            </svg>
           </button>
-        ))}
-      </div>
+          <h1 className={`text-2xl md:text-3xl font-bold text-green-800`}>Order History</h1>
+        </div>
 
-      {/* Orders List */}
-      <div className={`px-4 py-6 space-y-4 bg-white`}>
+        {/* Filter Tabs */}
+        <div style={stickyTabsStyle} className={`px-4 md:px-8 py-4 flex gap-2 overflow-x-auto bg-white sticky z-[490] isolate border-b border-green-100`}>
+          {['all', 'pending', 'delivered', 'cancelled'].map(status => (
+            <button
+              key={status}
+              onClick={() => setFilter(status)}
+              className={`px-4 py-2 rounded-full font-medium whitespace-nowrap transition-all ${
+                filter === status
+                  ? 'bg-green-600 text-white shadow-md'
+                  : 'bg-green-50 text-green-700 border border-green-200'
+              }`}
+            >
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        {/* Orders List */}
+        <div className={`px-4 md:px-8 py-6 space-y-4 bg-white flex-1`}>
         {filteredOrders.length === 0 ? (
           <div className={`flex flex-col items-center justify-center py-16 text-center`}>
             <h2 className={`text-lg font-bold mb-2 text-gray-800`}>
@@ -164,9 +175,8 @@ const Orders = () => {
             </div>
           ))
         )}
+        </div>
       </div>
-
-      <BottomNav />
     </div>
   );
 };

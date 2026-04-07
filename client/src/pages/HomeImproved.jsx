@@ -182,7 +182,7 @@ const Home = () => {
           isDarkMode
             ? 'bg-gradient-to-b from-gray-800/95 to-gray-700/90'
             : 'bg-gradient-to-b from-green-50/95 to-white/90'
-        } backdrop-blur-md border-b ${isDarkMode ? 'border-gray-700/30' : 'border-green-100/20'}`}
+        } border-b ${isDarkMode ? 'border-gray-700/30' : 'border-green-100/20'}`}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.3 }}

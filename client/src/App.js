@@ -1,11 +1,14 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, useMemo } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { ImpactProvider } from './context/ImpactContext';
+import { useTheme } from './context/ThemeContext';
+import Navbar from './components/Navbar';
+import BottomNav from './components/BottomNav';
 import Toast from './components/Toast';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -15,6 +18,7 @@ import OTPVerifyNew from './pages/OTPVerifyNew';
 import LocationNew from './pages/LocationNew';
 import Home from './pages/Home';
 import Browse from './pages/Browse';
+import Household from './pages/Household';
 import Favorites from './pages/Favorites';
 import Profile from './pages/Profile';
 import Orders from './pages/Orders';
@@ -67,6 +71,76 @@ const LocationRequiredRoute = ({ children }) => {
   return children;
 };
 
+const AUTH_ROUTES = new Set(['/', '/login', '/verify']);
+const PRIMARY_ROUTES = new Set(['/home', '/browse', '/household', '/favorites', '/profile', '/orders', '/cart']);
+const BOTTOM_NAV_ROUTES = new Set(['/home', '/browse', '/household', '/favorites', '/profile', '/orders', '/cart', '/restaurant-upload']);
+
+function AppChrome({ children }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isDarkMode } = useTheme();
+
+  useEffect(() => {
+    document.documentElement.style.scrollBehavior = 'smooth';
+    document.documentElement.style.overflowX = 'hidden';
+    document.body.style.overflowX = 'hidden';
+
+    return () => {
+      document.documentElement.style.scrollBehavior = '';
+      document.documentElement.style.overflowX = '';
+      document.body.style.overflowX = '';
+    };
+  }, []);
+
+  const title = useMemo(() => {
+    if (location.pathname.startsWith('/restaurant/')) return 'Restaurant';
+    const titles = {
+      '/home': 'Discover',
+      '/browse': 'Browse',
+      '/household': 'Household',
+      '/favorites': 'Favorites',
+      '/profile': 'Profile',
+      '/orders': 'Orders',
+      '/cart': 'Cart',
+      '/location': 'Location Setup',
+      '/restaurant-upload': 'List Food'
+    };
+    return titles[location.pathname] || 'FoodHub';
+  }, [location.pathname]);
+
+  if (AUTH_ROUTES.has(location.pathname)) {
+    return children;
+  }
+
+  const showBack = !PRIMARY_ROUTES.has(location.pathname);
+  const showBottomNav = BOTTOM_NAV_ROUTES.has(location.pathname) || location.pathname.startsWith('/restaurant/');
+  const mainStyle = showBottomNav
+    ? { paddingBottom: 'calc(var(--app-bottom-nav-height, 70px) + env(safe-area-inset-bottom, 0px))' }
+    : undefined;
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-inherit isolate">
+      <Navbar
+        title={title}
+        showBack={showBack}
+        onBack={showBack ? () => navigate(-1) : null}
+        isDarkMode={isDarkMode}
+      />
+      <main
+        className="relative z-0 min-h-screen overflow-x-hidden pt-[var(--app-navbar-height,72px)]"
+        style={mainStyle}
+      >
+        {children}
+      </main>
+      {showBottomNav && (
+        <div className="md:hidden">
+          <BottomNav />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AppContent() {
   return (
     <Routes>
@@ -99,6 +173,14 @@ function AppContent() {
         element={
           <ProtectedRoute>
             <Browse />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/household"
+        element={
+          <ProtectedRoute>
+            <Household />
           </ProtectedRoute>
         }
       />
@@ -174,8 +256,10 @@ function App() {
             <ThemeProvider>
               <ToastProvider>
                 <ImpactProvider>
-                  <Toast />
-                  <AppContent />
+                  <AppChrome>
+                    <Toast />
+                    <AppContent />
+                  </AppChrome>
                 </ImpactProvider>
               </ToastProvider>
             </ThemeProvider>

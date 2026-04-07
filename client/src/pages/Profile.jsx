@@ -50,9 +50,18 @@ const Profile = () => {
   ];
 
   return (
-    <div className={`min-h-screen pb-24 max-w-md mx-auto relative w-full ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
-      {/* Header Profile Section */}
-      <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} px-6 pt-10 pb-8 flex flex-col items-center border-b ${isDarkMode ? 'border-gray-700' : 'border-gray-100'} rounded-b-3xl shadow-sm z-10 relative`}>
+    <div className={`min-h-screen md:pb-8 max-w-md md:max-w-full mx-auto relative w-full flex md:flex-row flex-col ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
+
+      {/* Sidebar for Desktop */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:fixed md:left-0 md:top-0 md:h-screen md:bg-white md:border-r md:border-gray-200 md:p-6 md:overflow-y-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">FoodTech</h1>
+        <BottomNav isSidebar={true} />
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:ml-64 w-full flex flex-col">
+        {/* Header Profile Section */}
+        <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} px-6 md:px-8 pt-10 pb-8 flex flex-col items-center border-b ${isDarkMode ? 'border-gray-700' : 'border-gray-100'} rounded-b-3xl shadow-sm z-10 relative`}>
         <div className={`w-24 h-24 rounded-full overflow-hidden mb-4 border-4 flex items-center justify-center shadow-md font-bold text-4xl ${isDarkMode ? 'bg-green-700 border-green-900 text-white' : 'bg-green-100 border-green-50 text-green-600'}`}>
           {user?.name?.charAt(0).toUpperCase()}
         </div>
@@ -208,8 +217,7 @@ const Profile = () => {
           </div>
         </div>
       )}
-
-      <BottomNav />
+      </div>
     </div>
   );
 };

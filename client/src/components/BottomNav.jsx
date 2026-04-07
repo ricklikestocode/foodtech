@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CartContext } from '../context/CartContext';
@@ -6,19 +6,44 @@ import { useTheme } from '../context/ThemeContext';
 
 /**
  * BottomNav Component
- * Premium bottom navigation with blur effect and animations
+ * Premium bottom navigation with animations
  * Features:
- * - Glassmorphism background with blur
+ * - Solid background with animations
  * - Smooth hover animations
  * - Active indicator badge
  * - Animated icon transitions
  * - Cart counter badge
+ * - Responsive: Bottom nav on mobile, sidebar on desktop
  */
-const BottomNav = () => {
+const BottomNav = ({ isSidebar = false }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { cartCount } = useContext(CartContext);
   const { isDarkMode } = useTheme();
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    if (isSidebar) return undefined;
+
+    const updateNavHeight = () => {
+      if (!navRef.current) return;
+      document.documentElement.style.setProperty('--app-bottom-nav-height', `${navRef.current.offsetHeight}px`);
+    };
+
+    updateNavHeight();
+
+    const resizeObserver = new ResizeObserver(updateNavHeight);
+    if (navRef.current) {
+      resizeObserver.observe(navRef.current);
+    }
+
+    window.addEventListener('resize', updateNavHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', updateNavHeight);
+    };
+  }, [isSidebar]);
 
   const navItems = [
     { 
@@ -36,6 +61,15 @@ const BottomNav = () => {
       icon: (
         <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
           <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
+        </svg>
+      )
+    },
+    { 
+      name: 'Household', 
+      path: '/household',
+      icon: (
+        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
         </svg>
       )
     },
@@ -89,16 +123,15 @@ const BottomNav = () => {
 
   return (
     <motion.div
+      ref={navRef}
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className={`fixed bottom-0 left-0 right-0 max-w-md mx-auto w-full ${
-        isDarkMode
-          ? 'bg-gradient-to-t from-gray-900/98 to-gray-800/95'
-          : 'bg-gradient-to-t from-white/98 to-white/95'
-      } backdrop-blur-xl border-t ${
-        isDarkMode ? 'border-gray-700/50' : 'border-white/20'
-      } px-4 py-3 flex justify-around items-center z-50 shadow-2xl`}
+      className={`${
+        isSidebar
+          ? 'flex flex-col gap-4 sticky top-0 pb-8'
+          : 'fixed bottom-0 left-0 w-full border-t border-black/80 bg-black/95 backdrop-blur-md px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.625rem)] flex justify-between items-end z-[9999] shadow-[0_-12px_30px_rgba(0,0,0,0.35)]'
+      }`}
     >
       {navItems.map((item) => {
         const isActive = location.pathname.includes(item.path);
@@ -107,7 +140,11 @@ const BottomNav = () => {
         return (
           <motion.div
             key={item.name}
-            className="relative flex flex-col items-center justify-center"
+            className={`${
+              isSidebar
+                ? 'flex flex-row items-center gap-3 w-full px-4 py-3 rounded-lg'
+                : 'relative flex-1 flex flex-col items-center justify-center min-w-0'
+            }`}
             variants={itemVariants}
             initial="idle"
             whileHover="hover"
@@ -115,28 +152,34 @@ const BottomNav = () => {
           >
             <motion.button
               onClick={() => navigate(item.path)}
-              className={`flex flex-col items-center justify-center transition-colors duration-200 relative p-2 rounded-xl ${
+              className={`flex ${isSidebar ? 'flex-row items-center gap-3 w-full' : 'flex-col items-center justify-center'} transition-colors duration-200 relative px-2 py-1 rounded-xl ${
                 isActive
-                  ? isDarkMode
-                    ? 'text-green-400'
-                    : 'text-green-600'
-                  : isDarkMode
-                    ? 'text-gray-500 hover:text-gray-400'
-                    : 'text-gray-500 hover:text-gray-700'
+                  ? isSidebar
+                    ? 'text-white bg-green-600'
+                    : 'text-emerald-400'
+                  : isSidebar
+                    ? 'text-gray-600 hover:text-gray-900'
+                    : 'text-gray-400 hover:text-white'
               }`}
-              whileHover={{ y: -2 }}
+              whileHover={{ y: isSidebar ? 0 : -2 }}
               whileTap={{ y: 0 }}
             >
               <motion.div
                 animate={isActive ? { rotate: 360 } : { rotate: 0 }}
                 transition={isActive ? { duration: 0.6 } : {}}
+                className="flex items-center justify-center"
               >
-                {item.icon}
+                <span className="scale-90 sm:scale-100">{item.icon}</span>
               </motion.div>
+              {isSidebar && (
+                <span className="text-sm font-semibold">
+                  {item.name}
+                </span>
+              )}
             </motion.button>
 
             {/* Active Indicator */}
-            {isActive && (
+            {isActive && !isSidebar && (
               <motion.div
                 layoutId="active-indicator"
                 className={`absolute top-0 h-1 rounded-full bg-gradient-to-r ${
@@ -150,16 +193,18 @@ const BottomNav = () => {
               />
             )}
 
-            {/* Label */}
-            <motion.span
-              className={`text-[9px] font-bold tracking-wider mt-0.5 ${
-                isActive ? 'opacity-100' : 'opacity-70'
-              }`}
-              animate={isActive ? { scale: 1.1 } : { scale: 1 }}
-              transition={{ duration: 0.2 }}
-            >
-              {item.name}
-            </motion.span>
+            {/* Label - Mobile Only */}
+            {!isSidebar && (
+              <motion.span
+                className={`text-[11px] leading-none font-semibold tracking-wide mt-0.5 ${
+                  isActive ? 'text-white opacity-100' : 'text-gray-400 opacity-90'
+                }`}
+                animate={isActive ? { scale: 1.1 } : { scale: 1 }}
+                transition={{ duration: 0.2 }}
+              >
+                {item.name}
+              </motion.span>
+            )}
 
             {/* Cart Badge */}
             {isCartItem && cartCount > 0 && (
@@ -167,7 +212,7 @@ const BottomNav = () => {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                className="absolute -top-1 -right-1 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-lg"
+                className="absolute -top-1 right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-lg"
               >
                 {cartCount > 99 ? '99+' : cartCount}
               </motion.div>

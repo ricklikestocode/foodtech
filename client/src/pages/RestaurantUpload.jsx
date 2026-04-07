@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 const RestaurantUpload = () => {
   const navigate = useNavigate();
   const { isDarkMode } = useTheme();
+  const stickyHeaderStyle = { top: 'var(--app-navbar-height, 72px)' };
 
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -15,11 +16,13 @@ const RestaurantUpload = () => {
   const [error, setError] = useState('');
   const [form, setForm] = useState({
     restaurantId: '',
+    sellerName: '',
     name: '',
     description: '',
     price: '',
     quantity: 1,
-    isLive: true
+    isLive: true,
+    listingType: 'restaurant'
   });
 
   const selectedRestaurant = useMemo(
@@ -66,17 +69,20 @@ const RestaurantUpload = () => {
         description: form.description.trim(),
         price: Number(form.price),
         quantity: Number(form.quantity),
-        isLive: Boolean(form.isLive)
+        isLive: Boolean(form.isLive),
+        listingType: form.listingType
       });
 
       setMessage('Food listing uploaded successfully. It is now live in backend database.');
       setForm((prev) => ({
         ...prev,
+        sellerName: '',
         name: '',
         description: '',
         price: '',
         quantity: 1,
-        isLive: true
+        isLive: true,
+        listingType: 'restaurant'
       }));
     } catch (submitErr) {
       setError(submitErr.message || 'Failed to upload food listing.');
@@ -86,8 +92,17 @@ const RestaurantUpload = () => {
   };
 
   return (
-    <div className={`min-h-screen pb-24 max-w-md mx-auto w-full ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
-      <div className={`sticky top-0 z-20 px-4 py-4 border-b ${isDarkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'} flex items-center gap-3`}>
+    <div className={`min-h-screen md:pb-8 max-w-md md:max-w-full mx-auto w-full flex md:flex-row flex-col ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
+
+      {/* Sidebar for Desktop */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:fixed md:left-0 md:top-0 md:h-screen md:bg-white md:border-r md:border-gray-200 md:p-6 md:overflow-y-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">FoodTech</h1>
+        <BottomNav isSidebar={true} />
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:ml-64 w-full flex flex-col">
+        <div style={stickyHeaderStyle} className={`sticky z-[500] isolate px-4 md:px-8 py-4 border-b ${isDarkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'} flex items-center gap-3`}>
         <button
           onClick={() => navigate(-1)}
           className={`p-2 rounded-lg ${isDarkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
@@ -102,23 +117,77 @@ const RestaurantUpload = () => {
         </div>
       </div>
 
-      <div className="p-4">
+      <div className="p-4 md:p-8">
         {loading ? (
           <p className={isDarkMode ? 'text-gray-300' : 'text-gray-700'}>Loading restaurants...</p>
         ) : (
-          <form onSubmit={handleSubmit} className={`rounded-2xl p-4 shadow-sm border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} space-y-4`}>
-            <div>
-              <label className={`block text-sm font-semibold mb-1 ${isDarkMode ? 'text-gray-200' : 'text-gray-700'}`}>Restaurant</label>
-              <select
-                value={form.restaurantId}
-                onChange={(e) => onChange('restaurantId', e.target.value)}
-                className={`w-full rounded-lg border px-3 py-2 ${isDarkMode ? 'bg-gray-900 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-800'}`}
+          <>
+            {/* Tabs for Upload Type */}
+            <div className="flex gap-2 mb-6">
+              <button
+                onClick={() => onChange('listingType', 'restaurant')}
+                className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-all ${
+                  form.listingType === 'restaurant'
+                    ? isDarkMode ? 'bg-green-600 text-white' : 'bg-green-600 text-white'
+                    : isDarkMode ? 'bg-gray-800 text-gray-400 border border-gray-700' : 'bg-gray-200 text-gray-600 border border-gray-300'
+                }`}
               >
-                {restaurants.map((restaurant) => (
-                  <option key={restaurant.id} value={restaurant.id}>{restaurant.name}</option>
-                ))}
-              </select>
-              {selectedRestaurant?.description && (
+                🍽️ Restaurant
+              </button>
+              <button
+                onClick={() => onChange('listingType', 'household')}
+                className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-all ${
+                  form.listingType === 'household'
+                    ? isDarkMode ? 'bg-blue-600 text-white' : 'bg-blue-600 text-white'
+                    : isDarkMode ? 'bg-gray-800 text-gray-400 border border-gray-700' : 'bg-gray-200 text-gray-600 border border-gray-300'
+                }`}
+              >
+                🏠 Household
+              </button>
+            </div>
+
+            {/* Info Banner */}
+            {form.listingType === 'household' && (
+              <div className={`mb-6 p-4 rounded-lg ${isDarkMode ? 'bg-blue-900 border border-blue-700' : 'bg-blue-50 border border-blue-200'}`}>
+                <p className={`text-sm ${isDarkMode ? 'text-blue-200' : 'text-blue-700'}`}>
+                  <span className="font-semibold">🏠 Household Listing:</span> Food prepared and sold from your home. This will appear in the separate Household Marketplace section.
+                </p>
+              </div>
+            )}
+
+            {form.listingType === 'restaurant' && (
+              <div className={`mb-6 p-4 rounded-lg ${isDarkMode ? 'bg-green-900 border border-green-700' : 'bg-green-50 border border-green-200'}`}>
+                <p className={`text-sm ${isDarkMode ? 'text-green-200' : 'text-green-700'}`}>
+                  <span className="font-semibold">🍽️ Restaurant Listing:</span> Food items for your restaurant menu. This will appear in your restaurant's menu page.
+                </p>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className={`rounded-2xl p-4 shadow-sm border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} space-y-4`}>
+            <div>
+              <label className={`block text-sm font-semibold mb-1 ${isDarkMode ? 'text-gray-200' : 'text-gray-700'}`}>
+                {form.listingType === 'household' ? 'Your Name' : 'Restaurant'}
+              </label>
+              {form.listingType === 'restaurant' ? (
+                <select
+                  value={form.restaurantId}
+                  onChange={(e) => onChange('restaurantId', e.target.value)}
+                  className={`w-full rounded-lg border px-3 py-2 ${isDarkMode ? 'bg-gray-900 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-800'}`}
+                >
+                  {restaurants.map((restaurant) => (
+                    <option key={restaurant.id} value={restaurant.id}>{restaurant.name}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder="Your name or business name"
+                  value={form.sellerName}
+                  onChange={(e) => onChange('sellerName', e.target.value)}
+                  className={`w-full rounded-lg border px-3 py-2 ${isDarkMode ? 'bg-gray-900 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-800'}`}
+                />
+              )}
+              {selectedRestaurant?.description && form.listingType === 'restaurant' && (
                 <p className={`mt-2 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
                   {selectedRestaurant.description}
                 </p>
@@ -190,10 +259,10 @@ const RestaurantUpload = () => {
               {submitting ? 'Uploading...' : 'Upload Food Listing'}
             </button>
           </form>
+          </>
         )}
       </div>
-
-      <BottomNav />
+      </div>
     </div>
   );
 };

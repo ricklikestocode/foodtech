@@ -261,6 +261,8 @@ const Home = () => {
     setShowSearchSuggestions(true);
   };
 
+  const stickyHeaderStyle = { top: 'var(--app-navbar-height, 72px)' };
+
   // Animation variants
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -278,27 +280,28 @@ const Home = () => {
 
   return (
     <div
-      className={`min-h-screen pb-24 max-w-md mx-auto w-full px-0 relative ${
+      className={`min-h-screen md:pb-8 max-w-md md:max-w-full mx-auto w-full px-0 relative flex md:flex-row flex-col ${
         isDarkMode ? 'bg-gray-900' : 'bg-gray-50 to-white'
       }`}
     >
-      {/* Location Header with Menu */}
-      <motion.div
-        className={`sticky top-0 z-30 ${
-          isDarkMode ? 'bg-gray-900/95' : 'bg-white'
-        } backdrop-blur-md border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-200'} shadow-sm`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
-      >
-        <div className="px-4 py-3 flex items-center justify-between">
+      {/* Sidebar for Desktop */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:fixed md:left-0 md:top-0 md:h-screen md:bg-white md:border-r md:border-gray-200 md:p-6 md:overflow-y-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">FoodTech</h1>
+        <BottomNav isSidebar={true} />
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:ml-64 w-full flex flex-col">
+        {/* Location Header with Menu */}
+        <div
+          style={stickyHeaderStyle}
+          className={`sticky top-0 z-[500] isolate ${
+            isDarkMode ? 'bg-gray-900' : 'bg-white'
+          } border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-200'} shadow-sm`}
+        >
+          <div className="px-4 md:px-8 py-3 flex items-center justify-between">
           {/* Location */}
-          <motion.div
-            className="flex items-center gap-2"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 }}
-          >
+          <div className="flex items-center gap-2">
             <MapPin size={18} className={isDarkMode ? 'text-green-500' : 'text-green-600'} />
             <div className="flex flex-col">
               <p className={`text-xs font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
@@ -309,77 +312,68 @@ const Home = () => {
               </p>
             </div>
             <ChevronRight size={18} className={isDarkMode ? 'text-gray-500' : 'text-gray-400'} />
-          </motion.div>
+          </div>
 
           {/* Menu Button */}
-          <motion.button
+          <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className={`p-2 rounded-lg transition-colors ${
-              isDarkMode ? 'hover:bg-gray-800' : 'hover:bg-gray-100'
+            className={`p-2 rounded-xl transition-colors ${
+              isDarkMode ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-700'
             }`}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
           >
             {isMenuOpen ? (
               <X size={24} className={isDarkMode ? 'text-gray-400' : 'text-gray-700'} />
             ) : (
               <Menu size={24} className={isDarkMode ? 'text-gray-400' : 'text-gray-700'} />
             )}
-          </motion.button>
+          </button>
         </div>
 
         {/* Menu Panel */}
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              className={`border-t ${isDarkMode ? 'border-gray-800 bg-gray-800/50' : 'border-gray-200 bg-gray-50'} px-4 py-4`}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-            >
-              <div className="space-y-3">
-                {/* Search */}
-                <div>
-                  <SearchBar
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    onFocus={() => setShowSearchSuggestions(true)}
-                    onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 150)}
-                    placeholder="Search restaurants..."
-                    suggestions={searchSuggestions}
-                    onSuggestionClick={handleSuggestionClick}
-                    showSuggestions={showSearchSuggestions}
-                    isDarkMode={isDarkMode}
-                  />
-                </div>
-
-                {/* Filters */}
-                <motion.button
-                  onClick={() => {
-                    setIsFilterOpen(true);
-                    setIsMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all ${
-                    isDarkMode
-                      ? 'bg-gray-700 text-gray-200 hover:bg-gray-600'
-                      : 'bg-white text-gray-700 hover:shadow-md border border-gray-200'
-                  }`}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <Filter size={18} />
-                  Filters
-                </motion.button>
+        {isMenuOpen && (
+          <div
+            className={`relative z-[510] border-t ${isDarkMode ? 'border-gray-800 bg-gray-800' : 'border-gray-200 bg-gray-50'} px-4 py-4`}
+          >
+            <div className="space-y-3">
+              {/* Search */}
+              <div>
+                <SearchBar
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                  onFocus={() => setShowSearchSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 150)}
+                  placeholder="Search restaurants..."
+                  suggestions={searchSuggestions}
+                  onSuggestionClick={handleSuggestionClick}
+                  showSuggestions={showSearchSuggestions}
+                  isDarkMode={isDarkMode}
+                />
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+
+              {/* Filters */}
+              <button
+                onClick={() => {
+                  setIsFilterOpen(true);
+                  setIsMenuOpen(false);
+                }}
+                className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all ${
+                  isDarkMode
+                    ? 'bg-gray-700 text-gray-200 hover:bg-gray-600'
+                    : 'bg-white text-gray-700 hover:shadow-md border border-gray-200'
+                }`}
+              >
+                <Filter size={18} />
+                Filters
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Main Content - Scheduled Sections */}
-      <motion.div className="px-0 py-4">
+      <motion.div className="px-0 md:px-8 py-4">
         {/* GPS Section */}
-        <section className="px-4 mb-6">
+        <section className="px-4 md:px-0 mb-6">
           <div className={`rounded-2xl p-4 border ${isDarkMode ? 'bg-gray-800/70 border-gray-700' : 'bg-blue-50 border-blue-100'}`}>
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -615,26 +609,24 @@ const Home = () => {
         </AnimatePresence>
       </motion.div>
 
-      {/* Filter Modal */}
-      <FilterModal
-        isOpen={isFilterOpen}
-        onClose={() => setIsFilterOpen(false)}
-        onApply={handleApplyFilters}
-      />
+        {/* Filter Modal */}
+        <FilterModal
+          isOpen={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          onApply={handleApplyFilters}
+        />
 
-      {/* Bottom Navigation */}
-      <BottomNav />
-
-      {/* Styles */}
-      <style>{`
-        .hide-scrollbar::-webkit-scrollbar {
-          display: none;
-        }
-        .hide-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
+        {/* Styles */}
+        <style>{`
+          .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+          }
+          .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+        `}</style>
+      </div>
     </div>
   );
 };

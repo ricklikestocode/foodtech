@@ -78,6 +78,35 @@ const getMockCurrentUser = () => {
   return storedUser ? JSON.parse(storedUser) : null;
 };
 
+const getDemoPhoneOtpSession = () => {
+  const storedSession = localStorage.getItem('__demo_phone_otp__');
+  return storedSession ? JSON.parse(storedSession) : null;
+};
+
+const notifyDemoAuthState = (user) => {
+  authStateCallbacks.forEach((callback) => {
+    try {
+      callback(user);
+    } catch (error) {
+      console.error('Demo auth callback failed:', error);
+    }
+  });
+};
+
+const persistDemoCurrentUser = (user) => {
+  if (user) {
+    localStorage.setItem('__demo_user__', JSON.stringify(user));
+  } else {
+    localStorage.removeItem('__demo_user__');
+  }
+
+  notifyDemoAuthState(user);
+};
+
+const normalizePhoneNumber = (value = '') => value.replace(/[\s()-]/g, '');
+
+const generateDemoOtp = () => String(Math.floor(100000 + Math.random() * 900000));
+
 let app, auth, db;
 let authStateCallbacks = [];
 
@@ -138,13 +167,14 @@ export const registerWithEmail = async (email, password, displayName) => {
       uid: 'demo_' + Math.random().toString(36).substr(2, 9),
       email,
       displayName: displayName || email.split('@')[0],
-      emailVerified: false,
+      emailVerified: true,
       photoURL: null
     };
     
     // Store with password for login verification
     mockUserStore[email] = { ...mockUser, password };
     persistUsers();
+    persistDemoCurrentUser(mockUser);
     
     return { 
       success: true, 
@@ -208,7 +238,7 @@ export const loginWithEmail = async (email, password = null) => {
       photoURL: mockUserStore[email].photoURL || null
     };
     
-    localStorage.setItem('__demo_user__', JSON.stringify(mockUser));
+    persistDemoCurrentUser(mockUser);
     
     return {
       success: true,
@@ -274,7 +304,7 @@ export const loginWithGoogle = async () => {
       photoURL: 'https://via.placeholder.com/150',
       providerData: [{ providerId: 'google.com' }]
     };
-    localStorage.setItem('__demo_user__', JSON.stringify(mockUser));
+    persistDemoCurrentUser(mockUser);
     return {
       success: true,
       user: mockUser
@@ -311,7 +341,7 @@ export const loginWithApple = async () => {
       photoURL: 'https://via.placeholder.com/150',
       providerData: [{ providerId: 'apple.com' }]
     };
-    localStorage.setItem('__demo_user__', JSON.stringify(mockUser));
+    persistDemoCurrentUser(mockUser);
     return {
       success: true,
       user: mockUser
@@ -334,13 +364,106 @@ export const loginWithApple = async () => {
 };
 
 /**
+ * Phone OTP Authentication
+ */
+export const requestPhoneOtp = async (phoneNumber) => {
+  if (!IS_DEMO_MODE) {
+    return {
+      success: false,
+      error: 'Phone OTP is available in demo mode only for this simulator'
+    };
+  }
+
+  const normalizedPhone = normalizePhoneNumber(phoneNumber);
+
+  if (!normalizedPhone) {
+    return {
+      success: false,
+      error: 'Phone number is required'
+    };
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 900));
+
+  const code = generateDemoOtp();
+  const session = {
+    phoneNumber: normalizedPhone,
+    code,
+    expiresAt: Date.now() + (5 * 60 * 1000)
+  };
+
+  localStorage.setItem('__demo_phone_otp__', JSON.stringify(session));
+
+  return {
+    success: true,
+    phoneNumber: normalizedPhone,
+    code,
+    message: `OTP sent to ${normalizedPhone}`
+  };
+};
+
+export const verifyPhoneOtp = async (phoneNumber, code) => {
+  if (!IS_DEMO_MODE) {
+    return {
+      success: false,
+      error: 'Phone OTP is available in demo mode only for this simulator'
+    };
+  }
+
+  const normalizedPhone = normalizePhoneNumber(phoneNumber);
+  const enteredCode = String(code || '').trim();
+  const session = getDemoPhoneOtpSession();
+
+  await new Promise(resolve => setTimeout(resolve, 900));
+
+  if (!session || session.phoneNumber !== normalizedPhone) {
+    return {
+      success: false,
+      error: 'Request a new OTP for this phone number'
+    };
+  }
+
+  if (session.expiresAt < Date.now()) {
+    localStorage.removeItem('__demo_phone_otp__');
+    return {
+      success: false,
+      error: 'OTP has expired. Please request a new code'
+    };
+  }
+
+  if (session.code !== enteredCode) {
+    return {
+      success: false,
+      error: 'Incorrect OTP'
+    };
+  }
+
+  const mockUser = {
+    uid: 'demo_phone_' + Math.random().toString(36).substr(2, 9),
+    phoneNumber: normalizedPhone,
+    email: null,
+    displayName: normalizedPhone,
+    emailVerified: true,
+    photoURL: null,
+    providerData: [{ providerId: 'phone' }]
+  };
+
+  persistDemoCurrentUser(mockUser);
+  localStorage.removeItem('__demo_phone_otp__');
+
+  return {
+    success: true,
+    user: mockUser
+  };
+};
+
+/**
  * Logout
  */
 export const logout = async () => {
   if (IS_DEMO_MODE) {
-    localStorage.removeItem('__demo_user__');
-    // Notify listeners
-    authStateCallbacks.forEach(cb => cb(null));
+    persistDemoCurrentUser(null);
+    localStorage.removeItem('__demo_phone_otp__');
     return { success: true };
   }
 
@@ -358,6 +481,8 @@ export const logout = async () => {
  */
 export const onAuthStateChange = (callback) => {
   if (IS_DEMO_MODE) {
+    authStateCallbacks.push(callback);
+
     // In demo mode, manually check and call callback
     loadPersistedUsers(); // Load users from storage
     const storedUser = localStorage.getItem('__demo_user__');
@@ -379,6 +504,7 @@ export const onAuthStateChange = (callback) => {
     // Return unsubscribe function
     return () => {
       window.removeEventListener('storage', handleStorageChange);
+      authStateCallbacks = authStateCallbacks.filter((registeredCallback) => registeredCallback !== callback);
     };
   }
 

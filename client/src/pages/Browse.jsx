@@ -77,11 +77,22 @@ const Browse = () => {
     });
   }, []);
 
+  const stickyHeaderStyle = { top: 'var(--app-navbar-height, 72px)' };
+
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 max-w-md mx-auto relative w-full shadow-[0_0_15px_rgba(0,0,0,0.05)] flex flex-col">
-      {/* Top Search Bar */}
-      <div className="bg-white px-4 py-3 shadow-sm sticky top-0 z-30">
-        <div className="flex gap-2 mb-2">
+    <div className="min-h-screen bg-gray-50 md:pb-8 max-w-md md:max-w-full mx-auto relative w-full flex md:flex-row flex-col">
+
+      {/* Sidebar for Desktop */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:fixed md:left-0 md:top-0 md:h-screen md:bg-white md:border-r md:border-gray-200 md:p-6 md:overflow-y-auto">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">FoodTech</h1>
+        <BottomNav isSidebar={true} />
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:ml-64 w-full flex flex-col">
+        {/* Top Search Bar */}
+        <div className="bg-white px-4 md:px-8 py-3 shadow-sm sticky z-[500] isolate" style={stickyHeaderStyle}>
+        <div className="flex gap-2 mb-2 flex-col md:flex-row">
           <div className="flex-1 relative">
             <svg className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -104,7 +115,7 @@ const Browse = () => {
           </div>
           <button
             onClick={() => setShowFilters(true)}
-            className="bg-green-600 text-white px-4 py-2.5 rounded-full hover:bg-green-700 transition-colors font-semibold text-sm flex items-center gap-2"
+            className="bg-green-600 text-white px-4 py-2.5 rounded-full hover:bg-green-700 transition-colors font-semibold text-sm flex items-center gap-2 justify-center md:justify-start"
           >
             🔧 Filters
           </button>
@@ -173,8 +184,8 @@ const Browse = () => {
       )}
 
       {/* List Section */}
-      <div className="flex-1 px-3 py-4 overflow-y-auto relative z-10 bg-gray-50">
-        <h2 className="text-lg font-bold text-gray-800 mb-4 px-1">
+      <div className="flex-1 px-3 md:px-8 py-4 md:py-8 relative z-0 bg-gray-50">
+        <h2 className="text-lg md:text-3xl font-bold text-gray-800 mb-4 md:mb-8 px-1">
           {search ? `Results for "${search}"` : 'Nearby restaurants'}
           {filteredAndSortedRestaurants.length > 0 && (
             <span className="text-gray-500 font-normal text-sm ml-2">
@@ -184,7 +195,7 @@ const Browse = () => {
         </h2>
         
         {filteredAndSortedRestaurants.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
             {filteredAndSortedRestaurants.map(restaurant => (
               <div key={restaurant.id} className="flex justify-center">
                 <FoodCard
@@ -212,8 +223,7 @@ const Browse = () => {
         onClose={() => setShowFilters(false)}
         onApply={handleApplyFilters}
       />
-
-      <BottomNav />
+      </div>
     </div>
   );
 };

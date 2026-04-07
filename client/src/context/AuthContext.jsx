@@ -4,6 +4,8 @@ import {
   loginWithEmail, 
   loginWithGoogle, 
   loginWithApple,
+  requestPhoneOtp,
+  verifyPhoneOtp,
   logout as firebaseLogout,
   onAuthStateChange,
   resendVerificationEmail
@@ -17,20 +19,28 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [authStep, setAuthStep] = useState('login'); // login, signup, verify
 
+  const applyUser = (authUser) => {
+    if (!authUser) {
+      setUser(null);
+      return;
+    }
+
+    setUser({
+      uid: authUser.uid,
+      email: authUser.email,
+      name: authUser.displayName || authUser.name || authUser.phoneNumber || (authUser.email ? authUser.email.split('@')[0] : 'Guest'),
+      photoURL: authUser.photoURL || null,
+      phoneNumber: authUser.phoneNumber || null,
+      emailVerified: !!authUser.emailVerified,
+      loginMethod: authUser.providerData?.[0]?.providerId || authUser.loginMethod || 'email'
+    });
+  };
+
   // Monitor Firebase Auth State
   useEffect(() => {
     const unsubscribe = onAuthStateChange((firebaseUser) => {
       if (firebaseUser) {
-        // User is signed in
-        const userData = {
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-          name: firebaseUser.displayName || firebaseUser.email.split('@')[0],
-          photoURL: firebaseUser.photoURL,
-          emailVerified: firebaseUser.emailVerified,
-          loginMethod: firebaseUser.providerData[0]?.providerId || 'email'
-        };
-        setUser(userData);
+        applyUser(firebaseUser);
         
         // Set auth step based on verification
         if (firebaseUser.emailVerified || firebaseUser.email === null) {
@@ -59,6 +69,9 @@ export const AuthProvider = ({ children }) => {
       const result = await registerWithEmail(email, password, displayName);
       
       if (result.success) {
+        if (result.user) {
+          applyUser(result.user);
+        }
         setAuthStep('verify');
         return { success: true, message: result.message };
       } else {
@@ -84,6 +97,9 @@ export const AuthProvider = ({ children }) => {
       const result = await loginWithEmail(email, password);
       
       if (result.success) {
+        if (result.user) {
+          applyUser(result.user);
+        }
         if (!result.emailVerified) {
           setAuthStep('verify');
           return { 
@@ -117,6 +133,9 @@ export const AuthProvider = ({ children }) => {
       const result = await loginWithGoogle();
       
       if (result.success) {
+        if (result.user) {
+          applyUser(result.user);
+        }
         setAuthStep('verified');
         return { success: true };
       } else {
@@ -142,6 +161,9 @@ export const AuthProvider = ({ children }) => {
       const result = await loginWithApple();
       
       if (result.success) {
+        if (result.user) {
+          applyUser(result.user);
+        }
         setAuthStep('verified');
         return { success: true };
       } else {
@@ -150,10 +172,59 @@ export const AuthProvider = ({ children }) => {
         return { success: false, error: errorMessage };
       }
     } catch (err) {
-      // Apple OAuth may fail on some browsers - this is OK
-      const errorMessage = getErrorMessage(result?.code || 'unknown');
+      const errorMessage = getErrorMessage(err?.code || 'unknown');
       setError(errorMessage);
       return { success: false, error: errorMessage };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Phone OTP Request
+   */
+  const sendPhoneOtp = async (phoneNumber) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await requestPhoneOtp(phoneNumber);
+
+      if (result.success) {
+        return { success: true, code: result.code, message: result.message };
+      }
+
+      setError(result.error);
+      return { success: false, error: result.error };
+    } catch (err) {
+      setError(err.message);
+      return { success: false, error: err.message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Phone OTP Verification
+   */
+  const confirmPhoneOtp = async (phoneNumber, code) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const result = await verifyPhoneOtp(phoneNumber, code);
+
+      if (result.success) {
+        if (result.user) {
+          applyUser(result.user);
+        }
+        setAuthStep('verified');
+        return { success: true };
+      }
+
+      setError(result.error);
+      return { success: false, error: result.error };
+    } catch (err) {
+      setError(err.message);
+      return { success: false, error: err.message };
     } finally {
       setLoading(false);
     }
@@ -200,6 +271,8 @@ export const AuthProvider = ({ children }) => {
         login,
         loginGoogle,
         loginApple,
+        sendPhoneOtp,
+        confirmPhoneOtp,
         logout,
         resendVerification
       }}
